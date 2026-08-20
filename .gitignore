@@ -1,0 +1,26 @@
+# WordPress core - non è codice nostro
+/web/wp-admin/
+/web/wp-includes/
+/web/wp-*.php
+/web/index.php
+/web/xmlrpc.php
+/web/license.txt
+/web/readme.html
+
+# Config locale e dati
+/web/wp-config.php
+/web/wp-content/uploads/
+/web/wp-content/upgrade/
+/web/wp-content/cache/
+/web/wp-content/plugins/hello.php
+/web/wp-content/plugins/akismet/
+/web/wp-content/themes/twenty*/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# wp-config, ovunque si trovi nell'albero del progetto
+wp-config.php
+wp-config-ddev.php
