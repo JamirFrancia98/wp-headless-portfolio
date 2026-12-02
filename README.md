@@ -1,66 +1,66 @@
 # WP Headless Portfolio
 
-E-commerce **headless**: WordPress + WooCommerce gestiscono catalogo, ordini e utenti; il frontend è un'app **Next.js** separata che legge i dati via API.
+**Headless** e-commerce: WordPress + WooCommerce manage the catalogue, orders and users; the storefront is a separate **Next.js** app that reads the data through APIs.
 
-> Progetto personale di portfolio. Stato: **in sviluppo** (vedi [Roadmap](#roadmap)).
+> Personal portfolio project. Status: **in development** (see the [Roadmap](#roadmap)).
 
-## Perché headless
-- Frontend veloce (rendering lato server e pagine statiche) e libero dai limiti dei temi WordPress.
-- Lo staff continua a usare il pannello WordPress/WooCommerce che già conosce.
-- Il backend espone solo API: frontend e backend si possono distribuire e scalare separatamente.
+## Why headless
+- A fast storefront (server-side rendering and static pages), free from the limits of WordPress themes.
+- Staff keep using the WordPress / WooCommerce dashboard they already know.
+- The backend only exposes APIs, so frontend and backend can be deployed and scaled independently.
 
-## Architettura
+## Architecture
 
 ```
-┌──────────────────────┐   REST API (WooCommerce Store API   ┌───────────────────────────┐
-│  Frontend Next.js    │ ◄──────────────────────────────────► │  WordPress + WooCommerce  │
-│  (catalogo, carrello,│     + headless/v1 per le recensioni) │  plugin headless-recensioni│
+┌──────────────────────┐   REST API (WooCommerce Store API    ┌────────────────────────────┐
+│  Next.js storefront  │ ◄──────────────────────────────────► │  WordPress + WooCommerce   │
+│  (catalogue, cart,   │     + headless/v1 for reviews)       │  headless-recensioni plugin│
 │   checkout, account) │                                      │  MariaDB                   │
-└──────────────────────┘                                      └───────────────────────────┘
+└──────────────────────┘                                      └────────────────────────────┘
 ```
 
-## Struttura del repository
+## Repository structure
 
 ```
-.ddev/                                   ambiente locale (PHP 8.4, nginx, MariaDB 11.8)
-web/wp-content/plugins/headless-recensioni/   plugin custom: recensioni prodotto + REST API
-frontend/                                (prossimo sprint) app Next.js
+.ddev/                                        local environment (PHP 8.4, nginx, MariaDB 11.8)
+web/wp-content/plugins/headless-recensioni/   custom plugin: product reviews + REST API
+frontend/                                     (next sprint) Next.js app
 ```
 
-WordPress core non è versionato: lo installa DDEV.
+WordPress core is not versioned: DDEV installs it.
 
-## Plugin `headless-recensioni`
+## The `headless-recensioni` plugin
 
-Recensioni dei prodotti in una tabella dedicata (`{prefix}recensioni`) invece che nei commenti di WordPress, con API REST pensate per il frontend.
+Product reviews live in a dedicated table (`{prefix}recensioni`) instead of WordPress comments, with a REST API designed for the frontend.
 
-| Metodo | Rotta | Accesso | Descrizione |
+| Method | Route | Access | Description |
 |---|---|---|---|
-| `GET` | `/wp-json/headless/v1/products/{id}/reviews?page=1&per_page=10` | pubblico | Recensioni + riepilogo (media, totale). Header `X-WP-Total` e `X-WP-TotalPages` |
-| `POST` | `/wp-json/headless/v1/products/{id}/reviews` | utente autenticato | Body `{ "rating": 1-5, "content": "..." }`. Una recensione per utente e prodotto |
-| `DELETE` | `/wp-json/headless/v1/reviews/{id}` | autore o moderatore | Elimina una recensione |
+| `GET` | `/wp-json/headless/v1/products/{id}/reviews?page=1&per_page=10` | public | Reviews + summary (average, total). `X-WP-Total` and `X-WP-TotalPages` headers |
+| `POST` | `/wp-json/headless/v1/products/{id}/reviews` | logged-in user | Body `{ "rating": 1-5, "content": "..." }`. One review per user and product |
+| `DELETE` | `/wp-json/headless/v1/reviews/{id}` | author or moderator | Deletes a review |
 
-Esempio di risposta `GET`:
+Example `GET` response:
 
 ```json
 {
   "summary": { "average": 4.5, "count": 2 },
   "reviews": [
-    { "id": 2, "product_id": 15, "rating": 5, "content": "Ottimo prodotto, consegna rapida.", "author": "Marco", "created_at": "2026-12-02T10:15:00+00:00" }
+    { "id": 2, "product_id": 15, "rating": 5, "content": "Great product, fast delivery.", "author": "Marco", "created_at": "2026-12-02T10:15:00+00:00" }
   ]
 }
 ```
 
-Scelte tecniche:
-- **Tabella custom con `dbDelta`** e versione dello schema salvata in un'opzione: lo schema si aggiorna da solo al cambio di versione del plugin.
-- **Vincolo `UNIQUE (user_id, post_id)`**: il limite "una recensione per prodotto" è garantito anche dal database, non solo dal codice.
-- **Query solo con `$wpdb->prepare()`** e accesso ai dati isolato in una classe repository.
-- **Validazione con lo schema degli argomenti REST** (rating 1-5, lunghezza del testo) e codici HTTP corretti: 401, 404, 409, 422.
-- **Nessun dato personale nelle risposte pubbliche**: solo il nome visualizzato, mai l'email.
-- **Disinstallazione pulita**: `uninstall.php` rimuove tabella e opzione.
+Technical decisions:
+- **Custom table with `dbDelta`** and the schema version stored in an option: the schema upgrades itself when the plugin version changes.
+- **`UNIQUE (user_id, post_id)` constraint**: the "one review per product" rule is enforced by the database, not only by the code.
+- **Queries only through `$wpdb->prepare()`**, with data access isolated in a repository class.
+- **Validation through the REST argument schema** (rating 1-5, text length) and correct HTTP status codes: 401, 404, 409, 422.
+- **No personal data in public responses**: only the display name, never the email.
+- **Clean uninstall**: `uninstall.php` removes the table and the option.
 
-## Avvio in locale
+## Running locally
 
-Requisiti: [DDEV](https://docs.ddev.com/) e Docker.
+Requirements: [DDEV](https://docs.ddev.com/) and Docker.
 
 ```bash
 git clone https://github.com/JamirFrancia98/wp-headless-portfolio.git
@@ -73,23 +73,23 @@ ddev wp plugin install woocommerce --activate
 ddev wp plugin activate headless-recensioni
 ```
 
-Prova l'API:
+Try the API:
 
 ```bash
-curl https://wp-headless-portfolio.ddev.site/wp-json/headless/v1/products/ID_PRODOTTO/reviews
+curl https://wp-headless-portfolio.ddev.site/wp-json/headless/v1/products/PRODUCT_ID/reviews
 ```
 
 ## Roadmap
 
-- [x] **Sprint 0** – Ambiente DDEV, WordPress, tabella recensioni
-- [x] **Sprint 1** – Plugin recensioni: REST API (lettura, creazione, eliminazione), validazione, permessi
-- [ ] **Sprint 2** – Frontend Next.js: catalogo e pagina prodotto con WooCommerce Store API, recensioni
-- [ ] **Sprint 3** – Carrello e checkout headless (Store API, sessione carrello)
-- [ ] **Sprint 4** – Account utente, login e invio recensioni dal frontend
-- [ ] **Sprint 5** – Dati demo, test (PHPUnit + Playwright), CI con GitHub Actions, deploy della demo
+- [x] **Sprint 0** – DDEV environment, WordPress, reviews table
+- [x] **Sprint 1** – Reviews plugin: REST API (read, create, delete), validation, permissions
+- [ ] **Sprint 2** – Next.js storefront: catalogue and product page with the WooCommerce Store API, reviews
+- [ ] **Sprint 3** – Headless cart and checkout (Store API, cart session)
+- [ ] **Sprint 4** – User account, login and posting reviews from the frontend
+- [ ] **Sprint 5** – Demo data, tests (PHPUnit + Playwright), CI with GitHub Actions, demo deployment
 
-## Tecnologie
+## Tech
 WordPress · WooCommerce · PHP 8.4 · MariaDB · REST API · DDEV · Next.js · React · TypeScript · Tailwind CSS
 
-## Licenza
+## License
 MIT
